@@ -23,6 +23,11 @@ app.use((req, res, next) => {
 });
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use(corsMiddleware);
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+  });
+});
 if (process.env.NODE_ENV !== "test") {
   app.use(apiLimiter);
 }

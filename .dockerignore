@@ -1,0 +1,10 @@
+node_modules
+.git
+.claude/
+.cursor/
+.windsurf/
+.env
+.env.*
+tests/
+coverage/
+*.log

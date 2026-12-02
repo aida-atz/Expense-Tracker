@@ -11,11 +11,11 @@ function createRateLimiter({ limit, message, windowMs = 15 * 60 * 1000 }) {
     },
   });
 }
-export const authLimiter = createRateLimiter(
-  5,
-  "Too many requests. Please try again later.",
-);
-export const apiLimiter = createRateLimiter(
-  100,
-  "API rate limit exceeded. Please try again later.",
-);
+export const authLimiter = createRateLimiter({
+  limit: 5,
+  message: "Too many requests. Please try again later.",
+});
+export const apiLimiter = createRateLimiter({
+  limit: 100,
+  message: "API rate limit exceeded. Please try again later.",
+});
