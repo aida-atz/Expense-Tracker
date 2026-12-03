@@ -6,7 +6,7 @@ const BLOCKED_ORIGIN = "http://localhost:9999";
 
 process.env.CORS_ORIGINS = ALLOWED_ORIGIN;
 
-const { default: app } = await import("../app.js");
+const { default: app } = await import("../../app.js");
 describe("CORS Integration Tests", () => {
   test("allows preflight requests from an allowed origin", async () => {
     const response = await request(app)

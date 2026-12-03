@@ -2,7 +2,7 @@ import "dotenv/config";
 import { jest } from "@jest/globals";
 import request from "supertest";
 jest.unstable_mockModule(
-  "../modules/transactions/transactions.repository.js",
+  "../../modules/transactions/transactions.repository.js",
   () => ({
     countTransactions: jest.fn(),
     getAllTransactions: jest.fn(),
@@ -20,10 +20,10 @@ const {
   updateTransactionById,
   removeTransaction,
   getTotalByType,
-} = await import("../modules/transactions/transactions.repository.js");
-const { createAccessToken } = await import("../utils/jwt.js");
+} = await import("../../modules/transactions/transactions.repository.js");
+const { createAccessToken } = await import("../../utils/jwt.js");
 jest.unstable_mockModule(
-  "../modules/categories/categories.repository.js",
+  "../../modules/categories/categories.repository.js",
   () => ({
     getCategoryById: jest.fn(),
     getAllCategories: jest.fn(),
@@ -33,8 +33,8 @@ jest.unstable_mockModule(
   }),
 );
 const { getCategoryById } =
-  await import("../modules/categories/categories.repository.js");
-const { default: app } = await import("../app.js");
+  await import("../../modules/categories/categories.repository.js");
+const { default: app } = await import("../../app.js");
 const userId = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
   jest.resetAllMocks();

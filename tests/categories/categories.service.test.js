@@ -4,7 +4,7 @@ const categoryId = "category-123";
 const userId = "user-123";
 
 jest.unstable_mockModule(
-  "../modules/categories/categories.repository.js",
+  "../../modules/categories/categories.repository.js",
   () => ({
     getCategoryById: jest.fn(),
     getAllCategories: jest.fn(),
@@ -20,7 +20,7 @@ const {
   createCategory,
   updateCategoryById,
   setCategoryArchived,
-} = await import("../modules/categories/categories.repository.js");
+} = await import("../../modules/categories/categories.repository.js");
 
 const {
   validateActiveCategory,
@@ -29,7 +29,7 @@ const {
   addCategoryService,
   getCategoriesService,
   getCategoryService,
-} = await import("../modules/categories/categories.service.js");
+} = await import("../../modules/categories/categories.service.js");
 
 beforeEach(() => {
   jest.resetAllMocks();

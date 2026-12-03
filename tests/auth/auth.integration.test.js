@@ -1,16 +1,16 @@
 import { jest } from "@jest/globals";
 import request from "supertest";
-import AppError from "../utils/AppError.js";
+import AppError from "../../utils/AppError.js";
 
-jest.unstable_mockModule("../modules/auth/auth.service.js", () => ({
+jest.unstable_mockModule("../../modules/auth/auth.service.js", () => ({
   registerService: jest.fn(),
   loginService: jest.fn(),
 }));
 
 const { registerService, loginService } =
-  await import("../modules/auth/auth.service.js");
+  await import("../../modules/auth/auth.service.js");
 
-const { default: app } = await import("../app.js");
+const { default: app } = await import("../../app.js");
 
 beforeEach(() => {
   jest.resetAllMocks();

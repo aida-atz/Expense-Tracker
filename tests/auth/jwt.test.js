@@ -1,6 +1,6 @@
 
 import jwt from "jsonwebtoken";
-import { createAccessToken } from "../utils/jwt.js";
+import { createAccessToken } from "../../utils/jwt.js";
 
 describe("createAccessToken", () => {
   const userId = "11111111-1111-4111-8111-111111111111";

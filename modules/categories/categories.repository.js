@@ -77,10 +77,16 @@ export async function getCategoryById(
     }),
   });
 }
-export async function updateCategoryById(categoryId, data) {
+export async function updateCategoryById(categoryId, data, userId) {
+  if (!userId) {
+    throw new Error("userId is required");
+  }
   return prisma.category.update({
     where: {
       id: categoryId,
+      userId,
+      isDefault: false,
+      isArchived: false,
     },
     data,
   });

@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals";
 
 jest.unstable_mockModule(
-  "../modules/transactions/transactions.repository.js",
+  "../../modules/transactions/transactions.repository.js",
   () => ({
     getAllTransactions: jest.fn(),
     getTransactionById: jest.fn(),
@@ -12,7 +12,7 @@ jest.unstable_mockModule(
     getTotalByType: jest.fn(),
   }),
 );
-jest.unstable_mockModule("../modules/categories/index.js", () => ({
+jest.unstable_mockModule("../../modules/categories/index.js", () => ({
   validateActiveCategory: jest.fn(),
 }));
 const {
@@ -23,9 +23,9 @@ const {
   updateTransactionById,
   removeTransaction,
   getTotalByType,
-} = await import("../modules/transactions/transactions.repository.js");
+} = await import("../../modules/transactions/transactions.repository.js");
 const { validateActiveCategory } =
-  await import("../modules/categories/index.js");
+  await import("../../modules/categories/index.js");
 const {
   getTransactionsService,
   getTransactionService,
@@ -35,7 +35,7 @@ const {
   getSummaryService,
   getMonthlyReportService,
   getYearlyReportService,
-} = await import("../modules/transactions/transactions.service.js");
+} = await import("../../modules/transactions/transactions.service.js");
 beforeEach(() => {
   jest.resetAllMocks();
 });

@@ -2,7 +2,7 @@
 import { jest } from "@jest/globals";
 
 jest.unstable_mockModule(
-  "../modules/auth/auth.repository.js",
+  "../../modules/auth/auth.repository.js",
   () => ({
     createUser: jest.fn(),
     getUserByEmail: jest.fn(),
@@ -17,22 +17,22 @@ jest.unstable_mockModule("argon2", () => ({
   },
 }));
 
-jest.unstable_mockModule("../utils/jwt.js", () => ({
+jest.unstable_mockModule("../../utils/jwt.js", () => ({
   createAccessToken: jest.fn(),
 }));
 
 const { createUser, getUserByEmail } = await import(
-  "../modules/auth/auth.repository.js"
+  "../../modules/auth/auth.repository.js"
 );
 
 const { default: argon2 } = await import("argon2");
 
 const { createAccessToken } = await import(
-  "../utils/jwt.js"
+  "../../utils/jwt.js"
 );
 
 const { registerService, loginService } = await import(
-  "../modules/auth/auth.service.js"
+  "../../modules/auth/auth.service.js"
 );
 
 beforeEach(() => {

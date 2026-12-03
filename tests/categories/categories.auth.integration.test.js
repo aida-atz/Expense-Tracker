@@ -8,7 +8,7 @@ process.env.JWT_SECRET = "integration-test-only-secret";
 
 // Mock Categories Repository
 jest.unstable_mockModule(
-  "../modules/categories/categories.repository.js",
+  "../../modules/categories/categories.repository.js",
   () => ({
     getAllCategories: jest.fn(),
     getCategoryById: jest.fn(),
@@ -19,10 +19,10 @@ jest.unstable_mockModule(
 );
 
 const { getAllCategories } =
-  await import("../modules/categories/categories.repository.js");
+  await import("../../modules/categories/categories.repository.js");
 
-const { createAccessToken } = await import("../utils/jwt.js");
-const { default: app } = await import("../app.js");
+const { createAccessToken } = await import("../../utils/jwt.js");
+const { default: app } = await import("../../app.js");
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -52,7 +52,7 @@ describe("Categories JWT Integration Tests", () => {
     getAllCategories.mockResolvedValue(categories);
 
     const token = createAccessToken(userId);
- 
+
     const response = await request(app)
       .get("/categories")
       .set("Authorization", `Bearer ${token}`);
