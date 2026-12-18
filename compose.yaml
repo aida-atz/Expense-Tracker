@@ -11,3 +11,86 @@ services:
 
     env_file:
       - .env
+
+    environment:
+      REDIS_URL: redis://redis:6379
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    develop:
+      watch:
+        - action: sync+restart
+          path: .
+          target: /app
+          ignore:
+            - node_modules/
+            - .git/
+            - .env
+            - .env.*
+            - coverage/
+            - package.json
+            - package-lock.json
+            - Dockerfile
+            - compose.yaml
+            - prisma/
+
+        - action: rebuild
+          path: package.json
+
+        - action: rebuild
+          path: package-lock.json
+
+        - action: rebuild
+          path: prisma/
+
+        - action: rebuild
+          path: Dockerfile
+
+  redis:
+    image: redis:7-alpine
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory-policy
+      - noeviction
+
+    volumes:
+      - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  worker:
+    image: expense-tracker-api:dev
+
+    command: ["node", "jobs/worker.js"]
+
+    init: true
+
+    environment:
+      REDIS_URL: redis://redis:6379
+      REPORT_CONCURRENCY: "5"
+      REPORT_MODE: simulation
+
+    volumes:
+      - ./jobs:/app/jobs:ro
+      - ./config:/app/config:ro
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      disable: true
+
+    stop_grace_period: 30s
+
+    restart: "no"
+volumes:
+  redis_data:

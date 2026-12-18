@@ -1,0 +1,22 @@
+import { Queue } from "bullmq";
+import { createRedisConnection } from "../../config/redis.js";
+export const reportQueueConnection = createRedisConnection();
+export const reportQueue = new Queue("reports", {
+  connection: reportQueueConnection,
+  defaultJobOptions: {
+    attempts: 3,
+    backoff: {
+      type: "exponential",
+      delay: 2000,
+    },
+    removeOnComplete: {
+      count: 1000,
+    },
+    removeOnFail: {
+      count: 500,
+    },
+  },
+});
+reportQueue.on("error", (error) => {
+  console.error("Report queue error:", error.message);
+});

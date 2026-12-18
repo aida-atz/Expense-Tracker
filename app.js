@@ -1,5 +1,6 @@
 import express from "express";
 import corsMiddleware from "./middlewares/cors.js";
+import cors from "cors";
 import { authRouter } from "./modules/auth/index.js";
 import { categoriesRouter } from "./modules/categories/index.js";
 import { transactionsRouter } from "./modules/transactions/index.js";
@@ -17,6 +18,13 @@ const defaultHelmet = helmet();
 const docsHelmet = helmet({
   contentSecurityPolicy: false,
 });
+app.use(
+  cors({
+    origin: "http://localhost:8081",
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 app.use((req, res, next) => {
   const isDocs = req.path === "/api-docs" || req.path.startsWith("/api-docs/");
   return (isDocs ? docsHelmet : defaultHelmet)(req, res, next);
@@ -25,7 +33,8 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use(corsMiddleware);
 app.get("/health", (req, res) => {
   res.status(200).json({
-    status: "ok",
+    status: "success",
+    message: "API is running",
   });
 });
 if (process.env.NODE_ENV !== "test") {
