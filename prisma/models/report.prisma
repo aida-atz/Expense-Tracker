@@ -1,0 +1,31 @@
+model Report {
+  id String @id @default(uuid()) @db.Uuid
+
+  userId String @db.Uuid
+
+  year  Int
+  month Int
+
+  totalIncome      Decimal? @db.Decimal(18, 2)
+  totalExpense     Decimal? @db.Decimal(18, 2)
+  transactionCount Int?
+
+  status      ReportStatus @default(PENDING)
+  emailStatus EmailStatus  @default(NOT_REQUESTED)
+
+  fileKey        String?
+  emailMessageId String? @unique
+
+  generatedAt DateTime?
+  emailSentAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  notification Notification?
+
+  @@unique([userId, year, month])
+  @@index([status, createdAt])
+}

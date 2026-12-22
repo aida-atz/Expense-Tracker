@@ -1,7 +1,6 @@
 import { reportQueue } from "./report.queue.js";
 
-const MONTHLY_REPORT_JOB = "generate-monthly-report";
-
+import { REPORT_JOB as MONTHLY_REPORT_JOB } from "./report.constants.js";
 function createReportJobId(userId, year, month) {
   const formattedMonth = String(month).padStart(2, "0");
 
@@ -22,28 +21,18 @@ function createReportJob(userId, year, month) {
   };
 }
 
-export async function enqueueMonthlyReport(
-  userId,
-  year,
-  month
-) {
+export async function enqueueMonthlyReport(userId, year, month) {
   const job = createReportJob(userId, year, month);
 
   return reportQueue.add(job.name, job.data, job.opts);
 }
 
-export async function enqueueMonthlyReports(
-  userIds,
-  year,
-  month
-) {
+export async function enqueueMonthlyReports(userIds, year, month) {
   if (userIds.length === 0) {
     return [];
   }
 
-  const jobs = userIds.map((userId) =>
-    createReportJob(userId, year, month)
-  );
+  const jobs = userIds.map((userId) => createReportJob(userId, year, month));
 
   return reportQueue.addBulk(jobs);
 }

@@ -1,4 +1,24 @@
-enum TransactionType{
+enum TransactionType {
   INCOME
   EXPENSE
+}
+
+enum ReportStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum EmailStatus {
+  NOT_REQUESTED
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+  BOUNCED
+}
+
+enum NotificationType {
+  MONTHLY_REPORT_READY
 }

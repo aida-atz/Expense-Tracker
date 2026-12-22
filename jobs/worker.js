@@ -1,21 +1,31 @@
 import { Worker } from "bullmq";
 
+import prisma from "../config/prisma.js";
+
 import {
   createRedisConnection,
 } from "../config/redis.js";
 
 import {
+  REPORT_QUEUE,
+} from "./reports/report.constants.js";
+
+import {
   processReport,
 } from "./reports/report.worker.js";
 
+
 if (
-  process.env.REPORT_MODE !== "simulation" ||
-  !process.env.REDIS_URL
+  process.env.REPORT_MODE !== "real" ||
+  !process.env.REDIS_URL ||
+  !process.env.DATABASE_URL ||
+  !process.env.STORAGE_PATH
 ) {
   throw new Error(
-    "Requires REPORT_MODE=simulation and REDIS_URL"
+    "Check REPORT_MODE=real, REDIS_URL, DATABASE_URL and STORAGE_PATH"
   );
 }
+
 
 const concurrency = Number(
   process.env.REPORT_CONCURRENCY ?? 5
@@ -25,15 +35,19 @@ if (
   !Number.isSafeInteger(concurrency) ||
   concurrency < 1
 ) {
-  throw new Error("Invalid REPORT_CONCURRENCY");
+  throw new Error(
+    "Invalid REPORT_CONCURRENCY"
+  );
 }
+
 
 const connection = createRedisConnection({
   isWorker: true,
 });
 
+
 const worker = new Worker(
-  "reports",
+  REPORT_QUEUE,
   processReport,
   {
     connection,
@@ -41,10 +55,13 @@ const worker = new Worker(
   }
 );
 
+
 worker.on("ready", () => {
-  console.log("Simulation worker ready", {
-    concurrency,
-  });
+  console.log(
+    "[READY]",
+    REPORT_QUEUE,
+    { concurrency }
+  );
 });
 
 worker.on("active", (job) => {
@@ -53,10 +70,9 @@ worker.on("active", (job) => {
 
 worker.on("completed", (job, result) => {
   console.log(
-    "[SIMULATED]",
+    "[COMPLETED]",
     job.id,
-    result.durationMs,
-    "ms"
+    result
   );
 });
 
@@ -69,8 +85,12 @@ worker.on("failed", (job, error) => {
 });
 
 worker.on("error", (error) => {
-  console.error("[WORKER]", error.message);
+  console.error(
+    "[WORKER]",
+    error.message
+  );
 });
+
 
 let closing = false;
 
@@ -79,24 +99,32 @@ async function shutdown(signal) {
 
   closing = true;
 
-  console.log(signal, "Waiting for active jobs");
+  console.log(
+    signal,
+    "Waiting for active jobs"
+  );
 
   try {
     await worker.close();
-    await connection.quit();
-  } catch (error) {
-    console.error(error.message);
-
-    connection.disconnect();
-
-    process.exitCode = 1;
+  } finally {
+    await Promise.all([
+      connection.quit(),
+      prisma.$disconnect(),
+    ]);
   }
 }
 
-process.once("SIGTERM", () =>
-  shutdown("SIGTERM")
-);
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => {
+    shutdown(signal).catch((error) => {
+      console.error(
+        "[SHUTDOWN]",
+        error.message
+      );
 
-process.once("SIGINT", () =>
-  shutdown("SIGINT")
-);
+      connection.disconnect();
+
+      process.exitCode = 1;
+    });
+  });
+}

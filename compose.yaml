@@ -14,7 +14,9 @@ services:
 
     environment:
       REDIS_URL: redis://redis:6379
-
+      STORAGE_PATH: /app/storage
+    volumes:
+      - reports_data:/app/storage:ro
     depends_on:
       redis:
         condition: service_healthy
@@ -73,14 +75,21 @@ services:
 
     init: true
 
+    env_file:
+      - .env
+
     environment:
       REDIS_URL: redis://redis:6379
       REPORT_CONCURRENCY: "5"
-      REPORT_MODE: simulation
+      REPORT_MODE: real
+      STORAGE_PATH: /app/storage
 
     volumes:
       - ./jobs:/app/jobs:ro
       - ./config:/app/config:ro
+      - ./modules:/app/modules:ro
+      - ./scripts:/app/scripts:ro
+      - reports_data:/app/storage
 
     depends_on:
       redis:
@@ -94,3 +103,4 @@ services:
     restart: "no"
 volumes:
   redis_data:
+  reports_data:

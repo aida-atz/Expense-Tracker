@@ -1,32 +1,36 @@
-import { setTimeout as delay } from "node:timers/promises";
+import { UnrecoverableError } from "bullmq";
+
+import { persistMonthlyReport } from "../../modules/reports/report.service.js";
+
+import { REPORT_JOB } from "./report.constants.js";
+
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function processReport(job) {
   const { userId, year, month } = job.data ?? {};
 
   if (
-    job.name !== "generate-monthly-report" ||
-    !/^user-(00[1-9]|0[1-9][0-9]|100)$/.test(userId) ||
-    year !== 2026 ||
-    month !== 11 ||
-    job.id !== `monthly-report-${userId}-2026-11`
+    job.name !== REPORT_JOB ||
+    typeof userId !== "string" ||
+    !uuid.test(userId) ||
+    !Number.isInteger(year) ||
+    year < 1000 ||
+    year > 9999 ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
   ) {
-    throw new Error(
-      "Unexpected job in simulation queue"
-    );
+    throw new UnrecoverableError("Invalid monthly report job");
   }
 
-  const start = performance.now();
-
-  for (const progress of [25, 50, 75, 100]) {
-    await delay(500);
-
-    await job.updateProgress(progress);
-  }
+  const report = await persistMonthlyReport({
+    userId,
+    year,
+    month,
+  });
 
   return {
-    simulated: true,
-    durationMs: Math.round(
-      performance.now() - start
-    ),
+    reportId: report.id,
+    status: report.status,
   };
 }
