@@ -122,25 +122,47 @@ export async function saveReportTotals(id, fileKey, summary) {
   }
 }
 export async function markReportReady(id, fileKey) {
+  const mode =
+    process.env.REPORT_EMAIL_MODE === "send" &&
+    process.env.EMAIL_QUEUE_LIVE === "true"
+      ? "send"
+      : "preview";
+
   const [row] = await prisma.$queryRaw`
-    UPDATE "Report"
+    WITH ready AS (
+      UPDATE "Report"
 
-    SET
-      status = 'READY',
-      "generatedAt" = NOW(),
-      "updatedAt" = NOW()
+      SET
+        status = 'READY',
+        "generatedAt" = NOW(),
+        "updatedAt" = NOW()
 
-    WHERE id = ${id}::uuid
-      AND "fileKey" = ${fileKey}
-      AND status IN (
-        'PROCESSING',
-        'FAILED'
+      WHERE id = ${id}::uuid
+        AND "fileKey" = ${fileKey}
+        AND status IN ('PROCESSING', 'FAILED')
+
+      RETURNING
+        id,
+        status::text AS status,
+        "fileKey"
+    ),
+
+    queued AS (
+      INSERT INTO "ReportEmailOutbox" (
+        "reportId",
+        mode
       )
 
-    RETURNING
-      id,
-      status::text AS status,
-      "fileKey"
+      SELECT
+        id,
+        ${mode}::text
+      FROM ready
+
+      ON CONFLICT ("reportId")
+      DO NOTHING
+    )
+
+    SELECT * FROM ready
   `;
 
   return row;

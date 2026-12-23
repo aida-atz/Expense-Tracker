@@ -25,6 +25,7 @@ model Report {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   notification Notification?
+  emailOutbox  ReportEmailOutbox?
 
   @@unique([userId, year, month])
   @@index([status, createdAt])

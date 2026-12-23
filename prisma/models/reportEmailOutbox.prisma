@@ -1,0 +1,14 @@
+model ReportEmailOutbox {
+  reportId String @id @db.Uuid
+
+  mode String
+
+  createdAt   DateTime  @default(now())
+  nextTryAt   DateTime  @default(now())
+  attempts    Int       @default(0)
+  publishedAt DateTime?
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([publishedAt, nextTryAt])
+}
