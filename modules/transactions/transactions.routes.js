@@ -35,6 +35,7 @@ router.delete(
 router.get("/:id", transactionIdValidator, validateRequest, getTransaction);
 router.patch(
   "/:id",
+  transactionIdValidator,
   updateTransactionValidator,
   validateRequest,
   updateTransaction,

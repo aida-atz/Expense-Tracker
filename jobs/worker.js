@@ -4,10 +4,15 @@ import prisma from "../config/prisma.js";
 
 import { createRedisConnection } from "../config/redis.js";
 
-import { REPORT_QUEUE } from "./reports/report.constants.js";
+import { REPORT_QUEUE, DISPATCH_QUEUE } from "./reports/report.constants.js";
 
-import { processReport } from "./reports/report.worker.js";
-
+import { processReport, dispatchReports } from "./reports/report.worker.js";
+import {
+  createDispatchQueue,
+  reportQueue,
+  reportQueueConnection,
+} from "./reports/report.queue.js";
+import { registerScheduler } from "./reports/report.scheduler.js";
 import { EMAIL_QUEUE } from "./emails/email.constants.js";
 
 import { processEmail } from "./emails/email.worker.js";
@@ -15,7 +20,6 @@ import { processEmail } from "./emails/email.worker.js";
 import { startEmailRelay } from "./emails/email.relay.js";
 
 import { closeEmailQueue } from "./emails/email.queue.js";
-
 
 if (
   process.env.REPORT_MODE !== "real" ||
@@ -37,7 +41,19 @@ if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
 const connection = createRedisConnection({
   isWorker: true,
 });
+let dispatchQueue;
+let dispatchWorker;
 
+if (process.env.REPORT_SCHEDULER_ENABLED === "true") {
+  dispatchQueue = createDispatchQueue();
+
+  await registerScheduler(dispatchQueue);
+
+  dispatchWorker = new Worker(DISPATCH_QUEUE, dispatchReports, {
+    connection,
+    concurrency: 1,
+  });
+}
 const workers = [
   new Worker(REPORT_QUEUE, processReport, {
     connection,
@@ -48,6 +64,8 @@ const workers = [
     connection,
     concurrency: 1,
   }),
+
+  ...(dispatchWorker ? [dispatchWorker] : []),
 ];
 
 for (const worker of workers) {

@@ -144,7 +144,10 @@ export async function markReportReady(id, fileKey) {
       RETURNING
         id,
         status::text AS status,
-        "fileKey"
+        "fileKey",
+        "userId",
+        year,
+        month
     ),
 
     queued AS (
@@ -160,9 +163,42 @@ export async function markReportReady(id, fileKey) {
 
       ON CONFLICT ("reportId")
       DO NOTHING
+    ),
+
+    notified AS (
+      INSERT INTO "Notification" (
+        id,
+        "userId",
+        "reportId",
+        type,
+        title,
+        message
+      )
+
+      SELECT
+        gen_random_uuid(),
+        "userId",
+        id,
+        'MONTHLY_REPORT_READY',
+        'Your monthly report is ready!',
+        'Your ' ||
+        to_char(
+          make_date(year, month, 1),
+          'FMMonth YYYY'
+        ) ||
+        ' financial report is now available.'
+
+      FROM ready
+
+      ON CONFLICT ("reportId")
+      DO NOTHING
     )
 
-    SELECT * FROM ready
+    SELECT
+      id,
+      status,
+      "fileKey"
+    FROM ready
   `;
 
   return row;
@@ -181,5 +217,35 @@ export async function markReportFailed(id, fileKey) {
         ${fileKey}::text
 
     RETURNING id
+  `;
+}
+export function findMissingReports(year, month, after = null) {
+  const end = new Date(Date.UTC(year, month, 1));
+
+  return prisma.$queryRaw`
+    SELECT u.id
+    FROM "User" u
+
+    WHERE u."createdAt" <
+      (${end}::timestamptz AT TIME ZONE 'UTC')
+
+    AND (
+      ${after}::uuid IS NULL
+      OR u.id > ${after}::uuid
+    )
+
+    AND NOT EXISTS (
+      SELECT 1
+      FROM "Report" r
+
+      WHERE r."userId" = u.id
+        AND r.year = ${year}::int
+        AND r.month = ${month}::int
+        AND r.status = 'READY'
+    )
+
+    ORDER BY u.id
+
+    LIMIT 100
   `;
 }

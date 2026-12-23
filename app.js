@@ -1,9 +1,9 @@
 import express from "express";
 import corsMiddleware from "./middlewares/cors.js";
-import cors from "cors";
 import { authRouter } from "./modules/auth/index.js";
 import { categoriesRouter } from "./modules/categories/index.js";
 import { transactionsRouter } from "./modules/transactions/index.js";
+import { notificationsRouter } from "./modules/notifications/index.js";
 import helmet from "helmet";
 import protect from "./middlewares/auth.js";
 import { notFound, errorHandler } from "./controllers/errors.js";
@@ -21,13 +21,6 @@ const defaultHelmet = helmet();
 const docsHelmet = helmet({
   contentSecurityPolicy: false,
 });
-app.use(
-  cors({
-    origin: "http://localhost:8081",
-    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  }),
-);
 app.use((req, res, next) => {
   const isDocs = req.path === "/api-docs" || req.path.startsWith("/api-docs/");
   return (isDocs ? docsHelmet : defaultHelmet)(req, res, next);
@@ -49,6 +42,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use("/auth", authRouter);
 app.use("/categories", protect, categoriesRouter);
 app.use("/transactions", protect, transactionsRouter);
+app.use("/notifications", protect, notificationsRouter);
 app.use(notFound);
 app.use(errorHandler);
 export default app;
