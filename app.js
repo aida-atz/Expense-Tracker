@@ -10,6 +10,9 @@ import { notFound, errorHandler } from "./controllers/errors.js";
 import { apiLimiter } from "./middlewares/rateLimiter.js";
 import swaggerUi from "swagger-ui-express";
 import { swaggerDocument } from "./config/swagger.js";
+import { recordDelivery } from "./modules/email/email.repository.js";
+import { createEmailRouter } from "./modules/email/email.routes.js";
+
 import "dotenv/config";
 const app = express();
 app.disable("x-powered-by");
@@ -40,6 +43,7 @@ app.get("/health", (req, res) => {
 if (process.env.NODE_ENV !== "test") {
   app.use(apiLimiter);
 }
+app.use("/webhooks", createEmailRouter(recordDelivery));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use("/auth", authRouter);

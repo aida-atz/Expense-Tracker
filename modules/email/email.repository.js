@@ -81,3 +81,51 @@ export async function failEmail(id) {
     RETURNING id
   `;
 }
+export async function recordDelivery(id, status) {
+  if (!["DELIVERED", "BOUNCED"].includes(status)) {
+    throw new Error("Invalid status");
+  }
+
+  const [result] = await prisma.$queryRaw`
+    WITH changed AS (
+      UPDATE "Report"
+      SET
+        "emailStatus" = ${status}::"EmailStatus",
+        "updatedAt" = NOW()
+      WHERE "emailMessageId" = ${id}
+        AND (
+          "emailStatus" = 'SENT'
+          OR (
+            "emailStatus" = 'DELIVERED'
+            AND ${status}::text = 'BOUNCED'
+          )
+        )
+      RETURNING id
+    )
+
+    SELECT CASE
+      WHEN EXISTS (
+        SELECT 1 FROM changed
+      ) THEN 'updated'
+
+      WHEN EXISTS (
+        SELECT 1
+        FROM "Report"
+        WHERE "emailMessageId" = ${id}
+      ) THEN 'ignored'
+
+      WHEN EXISTS (
+        SELECT 1
+        FROM "Report"
+        WHERE "emailStatus" = 'PENDING'
+          AND "emailMessageId" IS NULL
+          AND "updatedAt" >=
+            (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 hour'
+      ) THEN 'retry'
+
+      ELSE 'ignored'
+    END AS outcome
+  `;
+
+  return result.outcome;
+}

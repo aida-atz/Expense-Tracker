@@ -50,8 +50,6 @@ async function check() {
 
   const before = await lookup();
 
- 
-
   const job = await reportQueue.add(REPORT_JOB, data, {
     jobId: "check-" + randomUUID(),
   });
@@ -76,11 +74,23 @@ async function check() {
     }
 
     if (state === "completed") {
+      const completedJob = await reportQueue.getJob(job.id);
+
+      if (!completedJob) {
+        throw new Error("Completed job not found");
+      }
+
+      const result = completedJob.returnvalue;
+
+      if (!result?.reportId) {
+        throw new Error("Worker completed without returning a reportId");
+      }
+
       const row = await lookup();
 
       assert.equal(row?.status, "READY");
 
-      assert.equal(row.id, current.returnvalue.reportId);
+      assert.equal(row.id, result.reportId);
 
       if (before?.status === "READY") {
         assert.deepEqual(row, before);
