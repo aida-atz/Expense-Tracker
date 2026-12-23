@@ -249,3 +249,64 @@ export function findMissingReports(year, month, after = null) {
     LIMIT 100
   `;
 }
+export function listReadyReports(userId, skip, take) {
+  return prisma.$queryRaw`
+    SELECT
+      id,
+      year,
+      month,
+      status::text AS status,
+      "generatedAt",
+      "totalIncome"::text AS "totalIncome",
+      "totalExpense"::text AS "totalExpense",
+
+      (
+        "totalIncome" - "totalExpense"
+      )::text AS balance,
+
+      "transactionCount"
+
+    FROM "Report"
+
+    WHERE "userId" = ${userId}::uuid
+      AND status = 'READY'
+
+    ORDER BY
+      year DESC,
+      month DESC,
+      id DESC
+
+    LIMIT ${take}::int
+    OFFSET ${skip}::bigint
+  `;
+}
+export async function findReadyReport(userId, reportId) {
+  const [row] = await prisma.$queryRaw`
+    SELECT
+      id,
+      "userId",
+      year,
+      month,
+      status::text AS status,
+      "generatedAt",
+      "totalIncome"::text AS "totalIncome",
+      "totalExpense"::text AS "totalExpense",
+
+      (
+        "totalIncome" - "totalExpense"
+      )::text AS balance,
+
+      "transactionCount",
+      "emailStatus"::text AS "emailStatus",
+      "emailSentAt",
+      "fileKey"
+
+    FROM "Report"
+
+    WHERE "userId" = ${userId}::uuid
+      AND id = ${reportId}::uuid
+      AND status = 'READY'
+  `;
+
+  return row ?? null;
+}

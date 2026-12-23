@@ -548,6 +548,211 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /reports:
+    get:
+      tags:
+        - Reports
+      operationId: listReadyReports
+      summary: List my ready reports, newest first
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Page of ready monthly reports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - limit
+                      - hasNext
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ReadyReport"
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      hasNext:
+                        type: boolean
+              example:
+                status: success
+                data:
+                  items:
+                    - id: 2f4d0166-f223-4400-87e8-28fd1d9eca83
+                      year: 2026
+                      month: 11
+                      status: READY
+                      generatedAt: 2026-12-01T00:02:10.000Z
+                      totalIncome: "1250.00"
+                      totalExpense: "325.50"
+                      balance: "924.50"
+                      transactionCount: 9
+                  page: 1
+                  limit: 20
+                  hasNext: false
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /reports/{id}:
+    get:
+      tags:
+        - Reports
+      operationId: getReadyReport
+      summary: Get a saved monthly report
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Use data.items[].id from GET /reports.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Financial summary and email delivery status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - success
+                  data:
+                    type: object
+                    required:
+                      - report
+                    properties:
+                      report:
+                        $ref: "#/components/schemas/ReadyReportDetails"
+              example:
+                status: success
+                data:
+                  report:
+                    id: 2f4d0166-f223-4400-87e8-28fd1d9eca83
+                    year: 2026
+                    month: 11
+                    status: READY
+                    generatedAt: 2026-12-01T00:02:10.000Z
+                    totalIncome: "1250.00"
+                    totalExpense: "325.50"
+                    balance: "924.50"
+                    transactionCount: 9
+                    emailStatus: DELIVERED
+                    emailSentAt: 2026-12-01T00:02:15.000Z
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No ready report with this ID belongs to the current user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /reports/{id}/download:
+    get:
+      tags:
+        - Reports
+      operationId: downloadReadyReport
+      summary: Download my monthly report as PDF
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Use data.items[].id from GET /reports.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Monthly PDF attachment.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              example: attachment; filename="report-2026-11.pdf"
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+            Cache-Control:
+              schema:
+                type: string
+              example: private, no-store
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No ready report with this ID belongs to the current user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          description: The stored PDF is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -658,6 +863,76 @@ components:
       example: 2026
 
   schemas:
+    ReadyReport:
+      type: object
+      required:
+        - id
+        - year
+        - month
+        - status
+        - generatedAt
+        - totalIncome
+        - totalExpense
+        - balance
+        - transactionCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        year:
+          type: integer
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        status:
+          type: string
+          enum:
+            - READY
+        generatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        totalIncome:
+          type: string
+          pattern: ^-?\d+\.\d{2}$
+          nullable: true
+          example: "91.05"
+        totalExpense:
+          type: string
+          pattern: ^-?\d+\.\d{2}$
+          nullable: true
+          example: "91.05"
+        balance:
+          type: string
+          pattern: ^-?\d+\.\d{2}$
+          nullable: true
+          example: "91.05"
+        transactionCount:
+          type: integer
+          nullable: true
+    ReadyReportDetails:
+      allOf:
+        - $ref: "#/components/schemas/ReadyReport"
+        - type: object
+          required:
+            - emailStatus
+            - emailSentAt
+          properties:
+            emailStatus:
+              type: string
+              enum:
+                - NOT_REQUESTED
+                - PENDING
+                - SENT
+                - DELIVERED
+                - FAILED
+                - BOUNCED
+            emailSentAt:
+              type: string
+              format: date-time
+              nullable: true
+
     TransactionType:
       type: string
       enum: [INCOME, EXPENSE]

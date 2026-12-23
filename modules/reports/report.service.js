@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
-import { saveFile, fileExists } from "../storage/storage.service.js";
+import {
+  saveFile,
+  fileExists,
+  openReportPdf,
+} from "../storage/storage.service.js";
 import {
   getCategoryTotals,
   createReport,
@@ -9,6 +13,8 @@ import {
   markReportProcessing,
   markReportReady,
   markReportFailed,
+  listReadyReports,
+  findReadyReport,
 } from "./report.repository.js";
 import { renderMonthlyPdf } from "./report.pdf.js";
 const Money = Decimal.clone({
@@ -191,5 +197,75 @@ export async function persistMonthlyReport({ userId, year, month }) {
     });
 
     throw error;
+  }
+}
+export async function getUserReports(userId, page = 1, limit = 20) {
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    page > 1000000 ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 100
+  ) {
+    throw new RangeError("Invalid pagination");
+  }
+
+  const rows = await listReadyReports(userId, (page - 1) * limit, limit + 1);
+
+  return {
+    items: rows.slice(0, limit),
+    page,
+    limit,
+    hasNext: rows.length > limit,
+  };
+}
+export async function getReportById(userId, reportId) {
+  const row = await findReadyReport(userId, reportId);
+
+  if (!row) {
+    return null;
+  }
+
+  const { fileKey, userId: owner, ...report } = row;
+
+  return report;
+}
+export async function getReportDownload(userId, reportId) {
+  const row = await findReadyReport(userId, reportId);
+
+  if (!row) {
+    return null;
+  }
+
+  const mm = String(row.month).padStart(2, "0");
+
+  const prefix = `reports/${row.userId}/${row.year}/${mm}/${row.id}-`;
+
+  const suffix = row.fileKey?.slice(prefix.length);
+
+  const validSuffix = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.pdf$/i;
+
+  if (!row.fileKey?.startsWith(prefix) || !validSuffix.test(suffix)) {
+    console.error("[REPORT] Invalid storage key", row.id);
+
+    return { unavailable: true };
+  }
+
+  try {
+    const file = await openReportPdf(row.fileKey);
+
+    return {
+      ...file,
+      filename: `report-${row.year}-${mm}.pdf`,
+    };
+  } catch (error) {
+    console.error(
+      "[REPORT] PDF unavailable",
+      row.id,
+      error.code ?? "INVALID_FILE",
+    );
+
+    return { unavailable: true };
   }
 }

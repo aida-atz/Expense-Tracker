@@ -133,3 +133,31 @@ export async function deleteFile(key) {
     throw error;
   }
 }
+export async function openReportPdf(key) {
+  const handle = await open(await existingFile(key), "r");
+
+  try {
+    const stat = await handle.stat();
+
+    const header = Buffer.alloc(5);
+
+    await handle.read(header, 0, 5, 0);
+
+    if (!stat.isFile() || header.toString() !== "%PDF-") {
+      throw new Error("Invalid PDF");
+    }
+
+    return {
+      size: stat.size,
+
+      stream: handle.createReadStream({
+        start: 0,
+        autoClose: true,
+      }),
+    };
+  } catch (error) {
+    await handle.close();
+
+    throw error;
+  }
+}
